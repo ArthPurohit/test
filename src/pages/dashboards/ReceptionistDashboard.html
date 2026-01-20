@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Receptionist Dashboard - EduNex</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { bg: '#0F0F1A', card: '#1A1A2E', border: '#2A2A4A', hover: '#252542' },
+                        electric: { blue: '#00D4FF', purple: '#A855F7', green: '#10B981', indigo: '#6366F1' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    screens: {
+                        'xs': '375px',
+                        'sm': '640px',
+                        'md': '768px',
+                        'lg': '1024px',
+                        'xl': '1280px',
+                        '2xl': '1536px'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0F0F1A; color: #ffffff; overflow-x: hidden; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Poppins', sans-serif; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F0F1A; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #6366F1, #8B5CF6); border-radius: 10px; }
+        
+        /* Glass & Neumorphism */
+        .glass { background: rgba(26, 26, 46, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-light { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .neu-card { background: linear-gradient(145deg, #1e1e32, #161628); box-shadow: 8px 8px 24px #0a0a12, -8px -8px 24px #242440; border-radius: 20px; }
+        
+        /* Glows */
+        .glow-indigo { box-shadow: 0 0 30px rgba(99, 102, 241, 0.3); }
+        .glow-purple { box-shadow: 0 0 30px rgba(139, 92, 246, 0.3); }
+        .gradient-text { background: linear-gradient(135deg, #6366F1, #8B5CF6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Responsive Sidebar */
+        .sidebar {
+            width: 280px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar.collapsed { width: 80px; }
+        .sidebar.collapsed .nav-text, .sidebar.collapsed .logo-text, .sidebar.collapsed .user-info { display: none; }
+        .sidebar.collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+        
+        /* Mobile Sidebar */
+        @media (max-width: 1023px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                width: 280px;
+                z-index: 100;
+            }
+            .sidebar.mobile-open { left: 0; }
+            .mobile-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 99;
+            }
+            .mobile-overlay.active { display: block; }
+        }
+        
+        /* Nav Items */
+        .nav-item { position: relative; transition: all 0.3s ease; }
+        .nav-item::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 0; background: linear-gradient(180deg, #6366F1, #8B5CF6); border-radius: 0 4px 4px 0; transition: height 0.3s ease; }
+        .nav-item:hover::before, .nav-item.active::before { height: 70%; }
+        .nav-item.active { background: linear-gradient(90deg, rgba(99, 102, 241, 0.1), transparent); }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+        .main-content.expanded { margin-left: 80px; }
+        
+        @media (max-width: 1023px) {
+            .main-content { margin-left: 0 !important; }
+        }
+        
+        /* Card Hover */
+        .card-hover { transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .card-hover:hover { transform: translateY(-5px); }
+        
+        /* Quick Action Buttons */
+        .quick-action-btn {
+            transition: all 0.3s ease;
+        }
+        .quick-action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+        }
+        .quick-action-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Visitor Row */
+        .visitor-row {
+            transition: all 0.3s ease;
+        }
+        .visitor-row:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        /* Status Badges */
+        .status-checked-in { background: rgba(16, 185, 129, 0.2); color: #10B981; }
+        .status-checked-out { background: rgba(107, 114, 128, 0.2); color: #9CA3AF; }
+        .status-pending { background: rgba(245, 158, 11, 0.2); color: #F59E0B; }
+        .status-scheduled { background: rgba(99, 102, 241, 0.2); color: #6366F1; }
+        
+        /* Inquiry Card */
+        .inquiry-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .inquiry-card:hover {
+            border-left-color: #6366F1;
+            background: rgba(99, 102, 241, 0.05);
+        }
+        .inquiry-card.new { border-left-color: #10B981; }
+        .inquiry-card.follow-up { border-left-color: #F59E0B; }
+        
+        /* Animations */
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .floating { animation: float 4s ease-in-out infinite; }
+        
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border: 2px solid currentColor;
+            border-radius: inherit;
+            animation: pulse-ring 1.5s ease-out infinite;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .slide-in { animation: slideIn 0.3s ease-out forwards; }
+        
+        /* Form Inputs */
+        .form-input {
+            transition: all 0.3s ease;
+        }
+        .form-input:focus {
+            border-color: #6366F1;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+        
+        /* Touch Friendly */
+        @media (max-width: 768px) {
+            .touch-target { min-height: 44px; min-width: 44px; }
+            .mobile-stack { flex-direction: column !important; }
+            .mobile-full { width: 100% !important; }
+            .mobile-text-sm { font-size: 0.875rem !important; }
+            .mobile-p-4 { padding: 1rem !important; }
+            .mobile-hidden { display: none !important; }
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+    </style>
+    
+    <!-- React 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-dark-bg text-white min-h-screen">
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+        
+        // ============================================
+        // MOCK DATA FOR RECEPTIONIST
+        // ============================================
+        const RECEPTIONIST_DATA = {
+            profile: {
+                id: 1,
+                name: 'David Front',
+                email: 'david.front@school.com',
+                role: 'Senior Receptionist',
+                employeeId: 'REC001'
+            },
+            stats: {
+                todayVisitors: 24,
+                pendingInquiries: 8,
+                scheduledMeetings: 5,
+                admissionsThisWeek: 12,
+                callsHandled: 45,
+                avgResponseTime: '2.5 min'
+            },
+            todayVisitors: [
+                { id: 1, name: 'Mr. Rajesh Kumar', purpose: 'Parent Meeting', studentName: 'Arjun Kumar', class: '10-A', checkIn: '09:15 AM', checkOut: null, badge: 'V001', status: 'checked-in' },
+                { id: 2, name: 'Ms. Priya Sharma', purpose: 'Fee Payment', studentName: 'Ananya Sharma', class: '8-B', checkIn: '09:45 AM', checkOut: '10:30 AM', badge: 'V002', status: 'checked-out' },
+                { id: 3, name: 'Tech Solutions Pvt', purpose: 'Computer Lab Maintenance', studentName: null, class: null, checkIn: '10:00 AM', checkOut: null, badge: 'V003', status: 'checked-in' },
+                { id: 4, name: 'Mr. Suresh Patel', purpose: 'Admission Inquiry', studentName: null, class: null, checkIn: '10:30 AM', checkOut: '11:15 AM', badge: 'V004', status: 'checked-out' },
+                { id: 5, name: 'Mrs. Kavita Singh', purpose: 'Teacher Meeting', studentName: 'Rahul Singh', class: '12-A', checkIn: '11:00 AM', checkOut: null, badge: 'V005', status: 'checked-in' }
+            ],
+            inquiries: [
+                { id: 1, name: 'Mr. Amit Verma', phone: '+91 98765 43210', email: 'amit@email.com', purpose: 'Admission for Class 6', childName: 'Rohan Verma', date: '2024-12-18', status: 'new', priority: 'high', notes: 'Looking for science stream admission' },
+                { id: 2, name: 'Ms. Sneha Gupta', phone: '+91 98765 43211', email: 'sneha@email.com', purpose: 'Fee Structure Query', childName: 'Priya Gupta', date: '2024-12-17', status: 'follow-up', priority: 'medium', notes: 'Requested callback on Monday' },
+                { id: 3, name: 'Mr. Kiran Shah', phone: '+91 98765 43212', email: 'kiran@email.com', purpose: 'School Tour Request', childName: 'Aryan Shah', date: '2024-12-17', status: 'scheduled', priority: 'medium', notes: 'Tour scheduled for Dec 20' },
+                { id: 4, name: 'Mrs. Pooja Mehta', phone: '+91 98765 43213', email: 'pooja@email.com', purpose: 'Transfer Admission', childName: 'Ishaan Mehta', date: '2024-12-16', status: 'pending', priority: 'high', notes: 'Relocating from Mumbai, needs urgent admission' }
+            ],
+            upcomingMeetings: [
+                { id: 1, title: 'Parent-Teacher Meeting', visitor: 'Mr. Sharma', time: '11:30 AM', room: 'Conference Room A', type: 'scheduled' },
+                { id: 2, title: 'Admission Interview', visitor: 'Ms. Gupta Family', time: '12:00 PM', room: 'Admin Office', type: 'scheduled' },
+                { id: 3, title: 'Vendor Meeting', visitor: 'Tech Solutions', time: '02:00 PM', room: 'IT Lab', type: 'scheduled' },
+                { id: 4, title: 'School Tour', visitor: 'Mr. Verma Family', time: '03:30 PM', room: 'Main Building', type: 'scheduled' }
+            ],
+            admissionPipeline: [
+                { stage: 'Inquiry', count: 45, color: 'indigo' },
+                { stage: 'Application', count: 28, color: 'purple' },
+                { stage: 'Interview', count: 15, color: 'cyan' },
+                { stage: 'Approved', count: 12, color: 'emerald' }
+            ],
+            recentCalls: [
+                { id: 1, caller: 'Unknown Number', number: '+91 98765 XXXXX', purpose: 'General Inquiry', duration: '3:45', time: '10 mins ago' },
+                { id: 2, caller: 'Mrs. Patel', number: '+91 87654 XXXXX', purpose: 'Leave Request', duration: '2:30', time: '25 mins ago' },
+                { id: 3, caller: 'Mr. Singh', number: '+91 76543 XXXXX', purpose: 'Fee Query', duration: '4:15', time: '1 hour ago' }
+            ],
+            quickContacts: [
+                { name: 'Principal Office', ext: '101', available: true },
+                { name: 'Admin Office', ext: '102', available: true },
+                { name: 'Accounts', ext: '103', available: false },
+                { name: 'IT Support', ext: '104', available: true }
+            ]
+        };
+        
+        // ============================================
+        // COMPONENTS
+        // ============================================
+        
+        // Sidebar Component
+        const Sidebar = ({ collapsed, mobileOpen, onToggle, onMobileClose }) => {
+            const menuItems = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'fa-th-large', active: true },
+                { id: 'visitors', label: 'Visitor Log', icon: 'fa-users' },
+                { id: 'inquiries', label: 'Inquiries', icon: 'fa-question-circle', badge: 8 },
+                { id: 'admissions', label: 'Admissions', icon: 'fa-user-plus' },
+                { id: 'appointments', label: 'Appointments', icon: 'fa-calendar-alt' },
+                { id: 'calls', label: 'Call Log', icon: 'fa-phone-alt' },
+                { id: 'directory', label: 'Directory', icon: 'fa-address-book' },
+                { id: 'notifications', label: 'Notifications', icon: 'fa-bell', badge: 3 },
+                { id: 'settings', label: 'Settings', icon: 'fa-cog' }
+            ];
+            
+            return (
+                <>
+                    <div 
+                        className={`mobile-overlay ${mobileOpen ? 'active' : ''}`} 
+                        onClick={onMobileClose}
+                    ></div>
+                    
+                    <aside className={`sidebar fixed left-0 top-0 h-screen glass z-50 flex flex-col ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+                        {/* Logo */}
+                        <div className="p-4 lg:p-6 border-b border-white/10">
+                            <a href="../../index.html" className="flex items-center gap-3">
+                                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center glow-indigo flex-shrink-0">
+                                    <i className="fas fa-graduation-cap text-lg lg:text-xl text-white"></i>
+                                </div>
+                                <span className="logo-text text-xl lg:text-2xl font-bold gradient-text">EduNex</span>
+                            </a>
+                        </div>
+                        
+                        {/* Navigation */}
+                        <nav className="flex-1 py-4 lg:py-6 overflow-y-auto">
+                            {menuItems.map((item) => (
+                                <a
+                                    key={item.id}
+                                    href="#"
+                                    className={`nav-item flex items-center gap-4 px-4 lg:px-6 py-3 touch-target ${item.active ? 'active text-white' : 'text-gray-400 hover:text-white'}`}
+                                    onClick={onMobileClose}
+                                >
+                                    <i className={`fas ${item.icon} w-5 text-center ${item.active ? 'text-indigo-400' : ''}`}></i>
+                                    <span className="nav-text">{item.label}</span>
+                                    {item.badge && (
+                                        <span className="nav-text ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                                            {item.badge}
+                                        </span>
+                                    )}
+                                </a>
+                            ))}
+                        </nav>
+                        
+                        {/* User Profile */}
+                        <div className="p-4 border-t border-white/10">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center flex-shrink-0">
+                                    <i className="fas fa-headset text-white"></i>
+                                </div>
+                                <div className="user-info flex-1 min-w-0">
+                                    <div className="font-medium text-white truncate">{RECEPTIONIST_DATA.profile.name}</div>
+                                    <div className="text-xs text-gray-500">{RECEPTIONIST_DATA.profile.role}</div>
+                                </div>
+                                <a href="../../index.html" className="nav-text text-gray-400 hover:text-red-400 transition-colors">
+                                    <i className="fas fa-sign-out-alt"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </aside>
+                </>
+            );
+        };
+        
+        // Navbar Component
+        const Navbar = ({ onToggleSidebar, onMobileMenuOpen }) => {
+            return (
+                <nav className="sticky top-0 z-40 glass px-4 lg:px-6 py-3 lg:py-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 lg:gap-4">
+                            <button 
+                                onClick={onMobileMenuOpen} 
+                                className="lg:hidden p-2 rounded-xl hover:bg-white/10 transition-colors touch-target"
+                            >
+                                <i className="fas fa-bars text-gray-400 text-lg"></i>
+                            </button>
+                            
+                            <button 
+                                onClick={onToggleSidebar} 
+                                className="hidden lg:block p-2 rounded-xl hover:bg-white/10 transition-colors"
+                            >
+                                <i className="fas fa-bars text-gray-400"></i>
+                            </button>
+                            
+                            <div className="hidden sm:flex items-center gap-2 text-sm">
+                                <span className="text-gray-500">Front Desk</span>
+                                <i className="fas fa-chevron-right text-gray-600 text-xs"></i>
+                                <span className="text-indigo-400">Dashboard</span>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 lg:gap-3">
+                            {/* Search */}
+                            <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl glass-light">
+                                <i className="fas fa-search text-gray-400"></i>
+                                <input type="text" placeholder="Search visitors, inquiries..." className="bg-transparent border-none outline-none text-white text-sm w-32 lg:w-48" />
+                            </div>
+                            
+                            {/* Quick Call */}
+                            <button className="relative p-2 lg:p-3 rounded-xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors touch-target">
+                                <i className="fas fa-phone-alt"></i>
+                            </button>
+                            
+                            {/* Notifications */}
+                            <button className="relative p-2 lg:p-3 rounded-xl hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-bell text-gray-400"></i>
+                                <span className="absolute top-1 lg:top-2 right-1 lg:right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                            </button>
+                            
+                            {/* Theme */}
+                            <button className="hidden sm:block p-2 lg:p-3 rounded-xl hover:bg-white/10 transition-colors">
+                                <i className="fas fa-moon text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+        
+        // KPI Card
+        const KPICard = ({ title, value, icon, color, subtitle }) => {
+            const colorClasses = {
+                indigo: { bg: 'from-indigo-500 to-indigo-600', text: 'text-indigo-400' },
+                purple: { bg: 'from-purple-500 to-purple-600', text: 'text-purple-400' },
+                emerald: { bg: 'from-emerald-500 to-emerald-600', text: 'text-emerald-400' },
+                cyan: { bg: 'from-cyan-500 to-cyan-600', text: 'text-cyan-400' },
+                amber: { bg: 'from-amber-500 to-amber-600', text: 'text-amber-400' },
+                pink: { bg: 'from-pink-500 to-pink-600', text: 'text-pink-400' }
+            };
+            const c = colorClasses[color] || colorClasses.indigo;
+            
+            return (
+                <div className="card-hover neu-card p-4 lg:p-5">
+                    <div className="flex items-start justify-between mb-3">
+                        <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br ${c.bg} flex items-center justify-center`}>
+                            <i className={`fas ${icon} text-lg lg:text-xl text-white`}></i>
+                        </div>
+                    </div>
+                    <div className="text-2xl lg:text-3xl font-bold text-white mb-1 font-mono">{value}</div>
+                    <div className="text-gray-400 text-sm">{title}</div>
+                    {subtitle && <div className="text-xs text-gray-500 mt-1">{subtitle}</div>}
+                </div>
+            );
+        };
+        
+        // Quick Action Button
+        const QuickActionButton = ({ icon, label, color, onClick }) => {
+            const colorClasses = {
+                indigo: 'bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30',
+                emerald: 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30',
+                amber: 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30',
+                purple: 'bg-purple-500/20 text-purple-400 hover:bg-purple-500/30',
+                cyan: 'bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30',
+                pink: 'bg-pink-500/20 text-pink-400 hover:bg-pink-500/30'
+            };
+            
+            return (
+                <button 
+                    onClick={onClick}
+                    className={`quick-action-btn flex flex-col items-center gap-2 p-4 lg:p-5 rounded-2xl ${colorClasses[color]} transition-all touch-target`}
+                >
+                    <i className={`fas ${icon} text-2xl lg:text-3xl`}></i>
+                    <span className="text-xs lg:text-sm font-medium text-center">{label}</span>
+                </button>
+            );
+        };
+        
+        // Visitor Row Component
+        const VisitorRow = ({ visitor, onCheckOut }) => {
+            const getStatusBadge = (status) => {
+                if (status === 'checked-in') return 'status-checked-in';
+                return 'status-checked-out';
+            };
+            
+            return (
+                <div className="visitor-row flex flex-col sm:flex-row sm:items-center gap-3 p-3 lg:p-4 glass-light rounded-xl">
+                    <div className="flex items-center gap-3 flex-1">
+                        <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                            {visitor.badge}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="font-medium text-white truncate">{visitor.name}</div>
+                            <div className="text-xs text-gray-400">
+                                {visitor.purpose}
+                                {visitor.studentName && <span> • {visitor.studentName} ({visitor.class})</span>}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex items-center justify-between sm:justify-end gap-3">
+                        <div className="text-right text-sm">
+                            <div className="text-white font-mono">{visitor.checkIn}</div>
+                            {visitor.checkOut && <div className="text-gray-500 text-xs">Out: {visitor.checkOut}</div>}
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadge(visitor.status)}`}>
+                            {visitor.status.replace('-', ' ')}
+                        </span>
+                        {visitor.status === 'checked-in' && (
+                            <button 
+                                onClick={() => onCheckOut(visitor.id)}
+                                className="px-3 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors text-xs font-medium touch-target"
+                            >
+                                Check Out
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+        
+        // Inquiry Card Component
+        const InquiryCard = ({ inquiry, onAction }) => {
+            const statusClasses = {
+                new: 'new',
+                'follow-up': 'follow-up',
+                scheduled: '',
+                pending: ''
+            };
+            
+            const priorityColors = {
+                high: 'text-red-400',
+                medium: 'text-yellow-400',
+                low: 'text-gray-400'
+            };
+            
+            return (
+                <div className={`inquiry-card glass-light rounded-xl p-4 ${statusClasses[inquiry.status]}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                        <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="font-medium text-white">{inquiry.name}</span>
+                                <span className={`text-xs ${priorityColors[inquiry.priority]}`}>
+                                    <i className="fas fa-circle text-[6px]"></i> {inquiry.priority}
+                                </span>
+                            </div>
+                            <div className="text-sm text-gray-400">{inquiry.purpose}</div>
+                            {inquiry.childName && (
+                                <div className="text-xs text-gray-500 mt-1">
+                                    <i className="fas fa-child mr-1"></i> {inquiry.childName}
+                                </div>
+                            )}
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium self-start ${
+                            inquiry.status === 'new' ? 'status-checked-in' :
+                            inquiry.status === 'follow-up' ? 'status-pending' :
+                            inquiry.status === 'scheduled' ? 'status-scheduled' :
+                            'status-checked-out'
+                        }`}>
+                            {inquiry.status.replace('-', ' ')}
+                        </span>
+                    </div>
+                    
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 mb-3">
+                        <span><i className="fas fa-phone mr-1"></i> {inquiry.phone}</span>
+                        <span className="hidden sm:inline"><i className="fas fa-envelope mr-1"></i> {inquiry.email}</span>
+                        <span><i className="fas fa-calendar mr-1"></i> {inquiry.date}</span>
+                    </div>
+                    
+                    {inquiry.notes && (
+                        <div className="text-xs text-gray-400 bg-white/5 rounded-lg p-2 mb-3">
+                            <i className="fas fa-sticky-note mr-1"></i> {inquiry.notes}
+                        </div>
+                    )}
+                    
+                    <div className="flex flex-wrap gap-2">
+                        <button className="px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 transition-colors text-xs font-medium touch-target">
+                            <i className="fas fa-phone mr-1"></i> Call
+                        </button>
+                        <button className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition-colors text-xs font-medium touch-target">
+                            <i className="fas fa-envelope mr-1"></i> Email
+                        </button>
+                        <button className="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors text-xs font-medium touch-target">
+                            <i className="fas fa-calendar-plus mr-1"></i> Schedule
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Meeting Card Component
+        const MeetingCard = ({ meeting }) => {
+            return (
+                <div className="flex items-center gap-3 p-3 glass-light rounded-xl">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 flex-shrink-0">
+                        <i className="fas fa-calendar-check"></i>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="font-medium text-white text-sm truncate">{meeting.title}</div>
+                        <div className="text-xs text-gray-400">{meeting.visitor} • {meeting.room}</div>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                        <div className="text-sm font-medium text-indigo-400 font-mono">{meeting.time}</div>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Admission Pipeline
+        const AdmissionPipeline = () => {
+            const total = RECEPTIONIST_DATA.admissionPipeline.reduce((sum, item) => sum + item.count, 0);
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">Admission Pipeline</h3>
+                        <span className="text-sm text-gray-400">{total} total</span>
+                    </div>
+                    
+                    {/* Pipeline Bar */}
+                    <div className="h-4 rounded-full bg-gray-700 overflow-hidden flex mb-4">
+                        {RECEPTIONIST_DATA.admissionPipeline.map((stage, idx) => {
+                            const colorMap = {
+                                indigo: 'bg-indigo-500',
+                                purple: 'bg-purple-500',
+                                cyan: 'bg-cyan-500',
+                                emerald: 'bg-emerald-500'
+                            };
+                            const width = (stage.count / total) * 100;
+                            return (
+                                <div 
+                                    key={idx}
+                                    className={`h-full ${colorMap[stage.color]}`}
+                                    style={{ width: `${width}%` }}
+                                    title={`${stage.stage}: ${stage.count}`}
+                                ></div>
+                            );
+                        })}
+                    </div>
+                    
+                    {/* Legend */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        {RECEPTIONIST_DATA.admissionPipeline.map((stage, idx) => {
+                            const colorMap = {
+                                indigo: 'text-indigo-400',
+                                purple: 'text-purple-400',
+                                cyan: 'text-cyan-400',
+                                emerald: 'text-emerald-400'
+                            };
+                            return (
+                                <div key={idx} className="flex items-center gap-2">
+                                    <div className={`w-3 h-3 rounded-full bg-${stage.color}-500`}></div>
+                                    <span className="text-xs text-gray-400">{stage.stage}</span>
+                                    <span className={`text-sm font-bold ${colorMap[stage.color]} font-mono ml-auto`}>{stage.count}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+        
+        // Quick Contacts
+        const QuickContacts = () => {
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <h3 className="text-lg font-bold text-white mb-4">Quick Dial</h3>
+                    <div className="space-y-2">
+                        {RECEPTIONIST_DATA.quickContacts.map((contact, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-3 glass-light rounded-xl">
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-2 h-2 rounded-full ${contact.available ? 'bg-emerald-400' : 'bg-red-400'}`}></div>
+                                    <span className="text-sm text-white">{contact.name}</span>
+                                </div>
+                                <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-400 hover:bg-indigo-500/30 transition-colors text-sm font-mono touch-target">
+                                    <i className="fas fa-phone text-xs"></i>
+                                    {contact.ext}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+        
+        // Recent Calls
+        const RecentCalls = () => {
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-bold text-white">Recent Calls</h3>
+                        <a href="#" className="text-indigo-400 hover:text-indigo-300 text-sm">View All</a>
+                    </div>
+                    <div className="space-y-3">
+                        {RECEPTIONIST_DATA.recentCalls.map(call => (
+                            <div key={call.id} className="flex items-center gap-3 p-3 glass-light rounded-xl">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                                    <i className="fas fa-phone-alt"></i>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-medium text-white text-sm truncate">{call.caller}</div>
+                                    <div className="text-xs text-gray-400">{call.purpose}</div>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                    <div className="text-sm text-white font-mono">{call.duration}</div>
+                                    <div className="text-xs text-gray-500">{call.time}</div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // MAIN DASHBOARD COMPONENT
+        // ============================================
+        const ReceptionistDashboard = () => {
+            const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [currentTime, setCurrentTime] = useState(new Date());
+            const [showVisitorModal, setShowVisitorModal] = useState(false);
+            
+            useEffect(() => {
+                const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+            
+            const handleCheckOut = (visitorId) => {
+                console.log('Checking out visitor:', visitorId);
+            };
+            
+            const { stats } = RECEPTIONIST_DATA;
+            
+            return (
+                <div className="min-h-screen">
+                    <Sidebar 
+                        collapsed={sidebarCollapsed} 
+                        mobileOpen={mobileMenuOpen}
+                        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+                        onMobileClose={() => setMobileMenuOpen(false)}
+                    />
+                    
+                    <main className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
+                        <Navbar 
+                            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+                            onMobileMenuOpen={() => setMobileMenuOpen(true)}
+                        />
+                        
+                        <div className="p-4 lg:p-6">
+                            {/* Welcome Banner */}
+                            <div className="neu-card p-4 lg:p-8 mb-6 lg:mb-8 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-48 lg:w-64 h-48 lg:h-64 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-3xl"></div>
+                                
+                                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                                            <span className="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-medium">
+                                                <i className="fas fa-headset mr-1"></i> Receptionist
+                                            </span>
+                                            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-medium relative pulse-ring">
+                                                <i className="fas fa-circle text-[6px] mr-1"></i> Available
+                                            </span>
+                                        </div>
+                                        <h1 className="text-2xl lg:text-4xl font-bold text-white mb-2">
+                                            Welcome, <span className="gradient-text">{RECEPTIONIST_DATA.profile.name.split(' ')[0]}</span>! 👋
+                                        </h1>
+                                        <p className="text-gray-400 text-sm lg:text-base">You have {stats.pendingInquiries} pending inquiries and {stats.scheduledMeetings} scheduled meetings today.</p>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-4">
+                                        <div className="text-right hidden sm:block">
+                                            <div className="text-2xl lg:text-3xl font-bold text-white font-mono">
+                                                {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                            </div>
+                                            <div className="text-xs lg:text-sm text-gray-400">
+                                                {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                                            </div>
+                                        </div>
+                                        <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center floating">
+                                            <i className="fas fa-concierge-bell text-xl lg:text-2xl text-white"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* Quick Actions */}
+                            <div className="grid grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4 mb-6 lg:mb-8">
+                                <QuickActionButton icon="fa-user-plus" label="New Visitor" color="indigo" onClick={() => setShowVisitorModal(true)} />
+                                <QuickActionButton icon="fa-question-circle" label="New Inquiry" color="purple" />
+                                <QuickActionButton icon="fa-calendar-plus" label="Schedule" color="cyan" />
+                                <QuickActionButton icon="fa-phone-alt" label="Make Call" color="emerald" />
+                                <QuickActionButton icon="fa-user-graduate" label="Admission" color="amber" />
+                                <QuickActionButton icon="fa-print" label="Print Badge" color="pink" />
+                            </div>
+                            
+                            {/* KPI Cards */}
+                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 lg:gap-4 mb-6 lg:mb-8">
+                                <KPICard title="Today's Visitors" value={stats.todayVisitors} icon="fa-users" color="indigo" />
+                                <KPICard title="Pending Inquiries" value={stats.pendingInquiries} icon="fa-question-circle" color="amber" />
+                                <KPICard title="Scheduled" value={stats.scheduledMeetings} icon="fa-calendar-alt" color="purple" />
+                                <KPICard title="Admissions" value={stats.admissionsThisWeek} icon="fa-user-plus" color="emerald" subtitle="This week" />
+                                <KPICard title="Calls Handled" value={stats.callsHandled} icon="fa-phone-alt" color="cyan" />
+                                <KPICard title="Avg Response" value={stats.avgResponseTime} icon="fa-clock" color="pink" />
+                            </div>
+                            
+                            {/* Main Content Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
+                                {/* Today's Visitors */}
+                                <div className="lg:col-span-2 neu-card p-4 lg:p-6">
+                                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                                        <h3 className="text-lg lg:text-xl font-bold text-white">Today's Visitors</h3>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs text-emerald-400">
+                                                <i className="fas fa-circle text-[6px] mr-1"></i>
+                                                {RECEPTIONIST_DATA.todayVisitors.filter(v => v.status === 'checked-in').length} currently in
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                                        {RECEPTIONIST_DATA.todayVisitors.map(visitor => (
+                                            <VisitorRow key={visitor.id} visitor={visitor} onCheckOut={handleCheckOut} />
+                                        ))}
+                                    </div>
+                                </div>
+                                
+                                {/* Upcoming Meetings */}
+                                <div className="neu-card p-4 lg:p-6">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-lg font-bold text-white">Today's Meetings</h3>
+                                        <span className="text-xs text-gray-400">{RECEPTIONIST_DATA.upcomingMeetings.length} scheduled</span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {RECEPTIONIST_DATA.upcomingMeetings.map(meeting => (
+                                            <MeetingCard key={meeting.id} meeting={meeting} />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* Inquiries & Pipeline */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mb-6 lg:mb-8">
+                                {/* Inquiries */}
+                                <div className="neu-card p-4 lg:p-6">
+                                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                                        <h3 className="text-lg lg:text-xl font-bold text-white">Recent Inquiries</h3>
+                                        <a href="#" className="text-indigo-400 hover:text-indigo-300 text-sm">View All</a>
+                                    </div>
+                                    <div className="space-y-4 max-h-[500px] overflow-y-auto">
+                                        {RECEPTIONIST_DATA.inquiries.map(inquiry => (
+                                            <InquiryCard key={inquiry.id} inquiry={inquiry} />
+                                        ))}
+                                    </div>
+                                </div>
+                                
+                                {/* Right Column */}
+                                <div className="space-y-4 lg:space-y-6">
+                                    <AdmissionPipeline />
+                                    <QuickContacts />
+                                </div>
+                            </div>
+                            
+                            {/* Bottom Row */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                                <RecentCalls />
+                                
+                                {/* Quick Notes */}
+                                <div className="neu-card p-4 lg:p-6">
+                                    <h3 className="text-lg font-bold text-white mb-4">Quick Notes</h3>
+                                    <textarea 
+                                        className="w-full h-32 lg:h-40 p-4 rounded-xl bg-white/5 border border-white/10 text-white text-sm resize-none focus:outline-none focus:border-indigo-400 form-input"
+                                        placeholder="Add notes for the day..."
+                                    ></textarea>
+                                    <button className="mt-3 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-medium hover:shadow-lg hover:shadow-indigo-500/30 transition-all text-sm touch-target">
+                                        <i className="fas fa-save mr-2"></i> Save Notes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                    
+                    {/* Floating Action Button */}
+                    <button 
+                        onClick={() => setShowVisitorModal(true)}
+                        className="fixed bottom-4 lg:bottom-6 right-4 lg:right-6 w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg glow-indigo hover:scale-110 transition-transform flex items-center justify-center z-50 touch-target"
+                    >
+                        <i className="fas fa-user-plus text-lg lg:text-xl"></i>
+                    </button>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // RENDER
+        // ============================================
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ReceptionistDashboard />);
+    </script>
+</body>
+</html>

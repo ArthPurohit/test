@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Parent Dashboard - EduNex</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { bg: '#0F0F1A', card: '#1A1A2E', border: '#2A2A4A', hover: '#252542' },
+                        electric: { blue: '#00D4FF', purple: '#A855F7', green: '#10B981', pink: '#EC4899' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    screens: {
+                        'xs': '375px',
+                        'sm': '640px',
+                        'md': '768px',
+                        'lg': '1024px',
+                        'xl': '1280px',
+                        '2xl': '1536px'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0F0F1A; color: #ffffff; overflow-x: hidden; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Poppins', sans-serif; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F0F1A; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #EC4899, #F97316); border-radius: 10px; }
+        
+        /* Glass & Neumorphism */
+        .glass { background: rgba(26, 26, 46, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-light { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .neu-card { background: linear-gradient(145deg, #1e1e32, #161628); box-shadow: 8px 8px 24px #0a0a12, -8px -8px 24px #242440; border-radius: 20px; }
+        
+        /* Glows */
+        .glow-pink { box-shadow: 0 0 30px rgba(236, 72, 153, 0.3); }
+        .glow-orange { box-shadow: 0 0 30px rgba(249, 115, 22, 0.3); }
+        .gradient-text { background: linear-gradient(135deg, #EC4899, #F97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Responsive Sidebar */
+        .sidebar {
+            width: 280px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar.collapsed { width: 80px; }
+        .sidebar.collapsed .nav-text, .sidebar.collapsed .logo-text, .sidebar.collapsed .user-info { display: none; }
+        .sidebar.collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+        
+        /* Mobile Sidebar */
+        @media (max-width: 1023px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                width: 280px;
+                z-index: 100;
+            }
+            .sidebar.mobile-open { left: 0; }
+            .mobile-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 99;
+            }
+            .mobile-overlay.active { display: block; }
+        }
+        
+        /* Nav Items */
+        .nav-item { position: relative; transition: all 0.3s ease; }
+        .nav-item::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 0; background: linear-gradient(180deg, #EC4899, #F97316); border-radius: 0 4px 4px 0; transition: height 0.3s ease; }
+        .nav-item:hover::before, .nav-item.active::before { height: 70%; }
+        .nav-item.active { background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), transparent); }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+        .main-content.expanded { margin-left: 80px; }
+        
+        @media (max-width: 1023px) {
+            .main-content { margin-left: 0 !important; }
+        }
+        
+        /* Card Hover */
+        .card-hover { transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .card-hover:hover { transform: translateY(-5px); }
+        
+        /* Child Card */
+        .child-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .child-card:hover, .child-card.selected {
+            border-color: #EC4899;
+            box-shadow: 0 0 30px rgba(236, 72, 153, 0.2);
+        }
+        
+        /* Attendance Dot */
+        .attendance-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .attendance-dot.present { background: #10B981; }
+        .attendance-dot.absent { background: #EF4444; }
+        .attendance-dot.late { background: #F59E0B; }
+        .attendance-dot.holiday { background: #6B7280; }
+        
+        /* Fee Status Card */
+        .fee-card {
+            transition: all 0.3s ease;
+        }
+        .fee-card.paid { border-left: 4px solid #10B981; }
+        .fee-card.partial { border-left: 4px solid #F59E0B; }
+        .fee-card.pending { border-left: 4px solid #EF4444; }
+        
+        /* Animations */
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .floating { animation: float 4s ease-in-out infinite; }
+        
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.3); } 50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.6); } }
+        .pulse-pink { animation: pulse-glow 2s ease-in-out infinite; }
+        
+        /* Progress Ring */
+        .progress-ring { transform: rotate(-90deg); }
+        .progress-ring circle { transition: stroke-dashoffset 1s ease-out; }
+        
+        /* Responsive Grid */
+        .responsive-grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(1, 1fr);
+        }
+        @media (min-width: 640px) { .responsive-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .responsive-grid { grid-template-columns: repeat(4, 1fr); } }
+        
+        /* Touch Friendly */
+        @media (max-width: 768px) {
+            .touch-target { min-height: 44px; min-width: 44px; }
+            .mobile-stack { flex-direction: column !important; }
+            .mobile-full { width: 100% !important; }
+            .mobile-text-sm { font-size: 0.875rem !important; }
+            .mobile-p-4 { padding: 1rem !important; }
+            .mobile-hidden { display: none !important; }
+        }
+    </style>
+    
+    <!-- React 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-dark-bg text-white min-h-screen">
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+        
+        // ============================================
+        // MOCK DATA FOR PARENT
+        // ============================================
+        const PARENT_DATA = {
+            profile: {
+                id: 1,
+                name: 'Michael Johnson',
+                email: 'michael.johnson@email.com',
+                phone: '+1 234 567 8901'
+            },
+            children: [
+                {
+                    id: 1,
+                    name: 'Alex Johnson',
+                    class: '12-A',
+                    rollNo: 'STU2024001',
+                    age: 17,
+                    photo: null,
+                    attendance: 96,
+                    avgScore: 94.5,
+                    rank: 3,
+                    totalStudents: 45,
+                    status: 'present',
+                    feeStatus: 'paid'
+                },
+                {
+                    id: 2,
+                    name: 'Emma Johnson',
+                    class: '8-B',
+                    rollNo: 'STU2024045',
+                    age: 13,
+                    photo: null,
+                    attendance: 98,
+                    avgScore: 92.3,
+                    rank: 5,
+                    totalStudents: 42,
+                    status: 'present',
+                    feeStatus: 'partial'
+                }
+            ],
+            attendanceCalendar: {
+                'Alex Johnson': [
+                    { date: '2024-12-01', status: 'present' },
+                    { date: '2024-12-02', status: 'present' },
+                    { date: '2024-12-03', status: 'absent' },
+                    { date: '2024-12-04', status: 'present' },
+                    { date: '2024-12-05', status: 'late' },
+                    { date: '2024-12-06', status: 'present' },
+                    { date: '2024-12-07', status: 'holiday' },
+                    { date: '2024-12-08', status: 'holiday' },
+                    { date: '2024-12-09', status: 'present' },
+                    { date: '2024-12-10', status: 'present' },
+                    { date: '2024-12-11', status: 'present' },
+                    { date: '2024-12-12', status: 'present' },
+                    { date: '2024-12-13', status: 'late' },
+                    { date: '2024-12-14', status: 'holiday' },
+                    { date: '2024-12-15', status: 'holiday' },
+                    { date: '2024-12-16', status: 'present' },
+                    { date: '2024-12-17', status: 'present' },
+                    { date: '2024-12-18', status: 'present' }
+                ]
+            },
+            recentResults: {
+                'Alex Johnson': [
+                    { id: 1, exam: 'Mid-Term 2024', subject: 'Mathematics', score: 98, total: 100, grade: 'A+' },
+                    { id: 2, exam: 'Mid-Term 2024', subject: 'Physics', score: 95, total: 100, grade: 'A+' },
+                    { id: 3, exam: 'Mid-Term 2024', subject: 'Chemistry', score: 92, total: 100, grade: 'A' },
+                    { id: 4, exam: 'Mid-Term 2024', subject: 'English', score: 96, total: 100, grade: 'A+' },
+                    { id: 5, exam: 'Unit Test 2', subject: 'Computer Science', score: 100, total: 100, grade: 'A+' }
+                ],
+                'Emma Johnson': [
+                    { id: 1, exam: 'Mid-Term 2024', subject: 'Mathematics', score: 90, total: 100, grade: 'A' },
+                    { id: 2, exam: 'Mid-Term 2024', subject: 'Science', score: 94, total: 100, grade: 'A+' },
+                    { id: 3, exam: 'Mid-Term 2024', subject: 'English', score: 92, total: 100, grade: 'A' }
+                ]
+            },
+            feeDetails: {
+                'Alex Johnson': {
+                    total: 125000,
+                    paid: 125000,
+                    pending: 0,
+                    status: 'paid',
+                    lastPayment: 'Dec 01, 2024',
+                    nextDue: null,
+                    breakdown: [
+                        { name: 'Tuition Fee', amount: 100000, status: 'paid' },
+                        { name: 'Lab Fee', amount: 15000, status: 'paid' },
+                        { name: 'Library Fee', amount: 5000, status: 'paid' },
+                        { name: 'Sports Fee', amount: 5000, status: 'paid' }
+                    ]
+                },
+                'Emma Johnson': {
+                    total: 95000,
+                    paid: 60000,
+                    pending: 35000,
+                    status: 'partial',
+                    lastPayment: 'Nov 15, 2024',
+                    nextDue: 'Dec 31, 2024',
+                    breakdown: [
+                        { name: 'Tuition Fee', amount: 75000, status: 'partial', paid: 50000 },
+                        { name: 'Lab Fee', amount: 10000, status: 'paid' },
+                        { name: 'Library Fee', amount: 5000, status: 'pending' },
+                        { name: 'Sports Fee', amount: 5000, status: 'pending' }
+                    ]
+                }
+            },
+            notifications: [
+                { id: 1, type: 'exam', title: 'Final Exam Schedule Released', message: 'Final exams start from Jan 10, 2025', time: '2 hours ago', read: false },
+                { id: 2, type: 'fee', title: 'Fee Payment Reminder', message: 'Emma\'s pending fee of ₹35,000 due by Dec 31', time: '1 day ago', read: false },
+                { id: 3, type: 'event', title: 'Annual Sports Day', message: 'Both your children are participating on Dec 20', time: '2 days ago', read: true },
+                { id: 4, type: 'result', title: 'Mid-Term Results Published', message: 'Check Alex\'s and Emma\'s results', time: '1 week ago', read: true }
+            ],
+            upcomingEvents: [
+                { id: 1, title: 'Parent-Teacher Meeting', date: 'Dec 23, 2024', time: '10:00 AM', child: 'Both', color: 'pink' },
+                { id: 2, title: 'Annual Sports Day', date: 'Dec 20, 2024', time: '8:00 AM', child: 'Both', color: 'orange' },
+                { id: 3, title: 'Science Fair', date: 'Jan 05, 2025', time: '9:00 AM', child: 'Emma Johnson', color: 'cyan' }
+            ],
+            todaySchedule: {
+                'Alex Johnson': [
+                    { time: '8:00 AM', subject: 'Mathematics', teacher: 'Prof. David Williams' },
+                    { time: '9:00 AM', subject: 'Physics', teacher: 'Ms. Sarah Johnson' },
+                    { time: '10:00 AM', subject: 'Chemistry', teacher: 'Mr. James Brown' },
+                    { time: '11:00 AM', subject: 'English', teacher: 'Ms. Emily Davis' }
+                ],
+                'Emma Johnson': [
+                    { time: '8:00 AM', subject: 'English', teacher: 'Ms. Rose' },
+                    { time: '9:00 AM', subject: 'Mathematics', teacher: 'Mr. Kumar' },
+                    { time: '10:00 AM', subject: 'Science', teacher: 'Mrs. Patel' },
+                    { time: '11:00 AM', subject: 'Social Studies', teacher: 'Mr. Sharma' }
+                ]
+            }
+        };
+        
+        // ============================================
+        // COMPONENTS
+        // ============================================
+        
+        // Sidebar Component (Responsive)
+        const Sidebar = ({ collapsed, mobileOpen, onToggle, onMobileClose }) => {
+            const menuItems = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'fa-th-large', active: true },
+                { id: 'children', label: 'My Children', icon: 'fa-child' },
+                { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check' },
+                { id: 'results', label: 'Results', icon: 'fa-chart-line' },
+                { id: 'fees', label: 'Fee Payment', icon: 'fa-credit-card' },
+                { id: 'notifications', label: 'Notifications', icon: 'fa-bell', badge: 2 },
+                { id: 'settings', label: 'Settings', icon: 'fa-cog' }
+            ];
+            
+            return (
+                <>
+                    {/* Mobile Overlay */}
+                    <div 
+                        className={`mobile-overlay ${mobileOpen ? 'active' : ''}`} 
+                        onClick={onMobileClose}
+                    ></div>
+                    
+                    <aside className={`sidebar fixed left-0 top-0 h-screen glass z-50 flex flex-col ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+                        {/* Logo */}
+                        <div className="p-4 lg:p-6 border-b border-white/10">
+                            <a href="../../index.html" className="flex items-center gap-3">
+                                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-gradient-to-br from-pink-400 to-orange-500 flex items-center justify-center glow-pink flex-shrink-0">
+                                    <i className="fas fa-graduation-cap text-lg lg:text-xl text-white"></i>
+                                </div>
+                                <span className="logo-text text-xl lg:text-2xl font-bold gradient-text">EduNex</span>
+                            </a>
+                        </div>
+                        
+                        {/* Navigation */}
+                        <nav className="flex-1 py-4 lg:py-6 overflow-y-auto">
+                            {menuItems.map((item) => (
+                                <a
+                                    key={item.id}
+                                    href="#"
+                                    className={`nav-item flex items-center gap-4 px-4 lg:px-6 py-3 touch-target ${item.active ? 'active text-white' : 'text-gray-400 hover:text-white'}`}
+                                    onClick={onMobileClose}
+                                >
+                                    <i className={`fas ${item.icon} w-5 text-center ${item.active ? 'text-pink-400' : ''}`}></i>
+                                    <span className="nav-text">{item.label}</span>
+                                    {item.badge && (
+                                        <span className="nav-text ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                                            {item.badge}
+                                        </span>
+                                    )}
+                                </a>
+                            ))}
+                        </nav>
+                        
+                        {/* User Profile */}
+                        <div className="p-4 border-t border-white/10">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-400 to-orange-500 flex items-center justify-center flex-shrink-0">
+                                    <i className="fas fa-user-friends text-white"></i>
+                                </div>
+                                <div className="user-info flex-1 min-w-0">
+                                    <div className="font-medium text-white truncate">{PARENT_DATA.profile.name}</div>
+                                    <div className="text-xs text-gray-500">Parent</div>
+                                </div>
+                                <a href="../../index.html" className="nav-text text-gray-400 hover:text-red-400 transition-colors">
+                                    <i className="fas fa-sign-out-alt"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </aside>
+                </>
+            );
+        };
+        
+        // Navbar Component (Responsive)
+        const Navbar = ({ onToggleSidebar, onMobileMenuOpen }) => {
+            return (
+                <nav className="sticky top-0 z-40 glass px-4 lg:px-6 py-3 lg:py-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 lg:gap-4">
+                            {/* Mobile Menu Button */}
+                            <button 
+                                onClick={onMobileMenuOpen} 
+                                className="lg:hidden p-2 rounded-xl hover:bg-white/10 transition-colors touch-target"
+                            >
+                                <i className="fas fa-bars text-gray-400 text-lg"></i>
+                            </button>
+                            
+                            {/* Desktop Toggle */}
+                            <button 
+                                onClick={onToggleSidebar} 
+                                className="hidden lg:block p-2 rounded-xl hover:bg-white/10 transition-colors"
+                            >
+                                <i className="fas fa-bars text-gray-400"></i>
+                            </button>
+                            
+                            <div className="hidden sm:flex items-center gap-2 text-sm">
+                                <span className="text-gray-500">Parent Portal</span>
+                                <i className="fas fa-chevron-right text-gray-600 text-xs"></i>
+                                <span className="text-pink-400">Dashboard</span>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 lg:gap-3">
+                            {/* Search - Hidden on Mobile */}
+                            <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl glass-light">
+                                <i className="fas fa-search text-gray-400"></i>
+                                <input type="text" placeholder="Search..." className="bg-transparent border-none outline-none text-white text-sm w-32 lg:w-40" />
+                            </div>
+                            
+                            {/* Notifications */}
+                            <button className="relative p-2 lg:p-3 rounded-xl hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-bell text-gray-400"></i>
+                                <span className="absolute top-1 lg:top-2 right-1 lg:right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                            </button>
+                            
+                            {/* Theme Toggle - Hidden on Small Mobile */}
+                            <button className="hidden sm:block p-2 lg:p-3 rounded-xl hover:bg-white/10 transition-colors">
+                                <i className="fas fa-moon text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+        
+        // Child Selector Card
+        const ChildCard = ({ child, selected, onClick }) => {
+            const getStatusColor = (status) => {
+                if (status === 'present') return 'bg-emerald-500';
+                if (status === 'absent') return 'bg-red-500';
+                return 'bg-yellow-500';
+            };
+            
+            return (
+                <div 
+                    className={`child-card neu-card p-4 lg:p-5 cursor-pointer ${selected ? 'selected' : ''}`}
+                    onClick={onClick}
+                >
+                    <div className="flex items-center gap-3 lg:gap-4">
+                        <div className="relative">
+                            <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-pink-400 to-orange-500 flex items-center justify-center text-white font-bold text-lg">
+                                {child.name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-dark-bg ${getStatusColor(child.status)}`}></div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="font-bold text-white truncate">{child.name}</div>
+                            <div className="text-sm text-gray-400">Class {child.class} • Roll #{child.rollNo.slice(-3)}</div>
+                        </div>
+                        <div className="text-right hidden sm:block">
+                            <div className="text-lg font-bold text-pink-400">#{child.rank}</div>
+                            <div className="text-xs text-gray-500">Rank</div>
+                        </div>
+                    </div>
+                    
+                    {/* Quick Stats */}
+                    <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
+                        <div className="text-center">
+                            <div className="text-lg font-bold text-emerald-400 font-mono">{child.attendance}%</div>
+                            <div className="text-xs text-gray-500">Attendance</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-lg font-bold text-cyan-400 font-mono">{child.avgScore}%</div>
+                            <div className="text-xs text-gray-500">Avg Score</div>
+                        </div>
+                        <div className="text-center">
+                            <div className={`text-lg font-bold font-mono ${child.feeStatus === 'paid' ? 'text-emerald-400' : 'text-yellow-400'}`}>
+                                {child.feeStatus === 'paid' ? '✓' : '!'}
+                            </div>
+                            <div className="text-xs text-gray-500">Fees</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Attendance Calendar (Responsive)
+        const AttendanceCalendar = ({ childName }) => {
+            const records = PARENT_DATA.attendanceCalendar[childName] || [];
+            const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+            
+            const getStatusColor = (status) => {
+                const colors = {
+                    present: 'bg-emerald-500',
+                    absent: 'bg-red-500',
+                    late: 'bg-yellow-500',
+                    holiday: 'bg-gray-600'
+                };
+                return colors[status] || 'bg-gray-700';
+            };
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">Attendance - December 2024</h3>
+                        <div className="flex items-center gap-3 text-xs">
+                            <span className="flex items-center gap-1"><div className="attendance-dot present"></div> Present</span>
+                            <span className="flex items-center gap-1"><div className="attendance-dot absent"></div> Absent</span>
+                            <span className="flex items-center gap-1"><div className="attendance-dot late"></div> Late</span>
+                        </div>
+                    </div>
+                    
+                    {/* Calendar Grid */}
+                    <div className="grid grid-cols-7 gap-1 lg:gap-2">
+                        {/* Day Headers */}
+                        {days.map((day, i) => (
+                            <div key={i} className="text-center text-xs text-gray-500 py-1 lg:py-2">{day}</div>
+                        ))}
+                        
+                        {/* Empty cells for start of month (Dec 2024 starts on Sunday) */}
+                        
+                        {/* Calendar Days */}
+                        {records.map((record, i) => (
+                            <div 
+                                key={i} 
+                                className={`aspect-square rounded-lg flex items-center justify-center text-xs lg:text-sm font-medium ${getStatusColor(record.status)} text-white`}
+                                title={`${record.date}: ${record.status}`}
+                            >
+                                {i + 1}
+                            </div>
+                        ))}
+                    </div>
+                    
+                    {/* Stats Summary */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:gap-3 mt-4 pt-4 border-t border-white/10">
+                        <div className="glass-light rounded-xl p-2 lg:p-3 text-center">
+                            <div className="text-lg lg:text-xl font-bold text-emerald-400">14</div>
+                            <div className="text-xs text-gray-500">Present</div>
+                        </div>
+                        <div className="glass-light rounded-xl p-2 lg:p-3 text-center">
+                            <div className="text-lg lg:text-xl font-bold text-red-400">1</div>
+                            <div className="text-xs text-gray-500">Absent</div>
+                        </div>
+                        <div className="glass-light rounded-xl p-2 lg:p-3 text-center">
+                            <div className="text-lg lg:text-xl font-bold text-yellow-400">2</div>
+                            <div className="text-xs text-gray-500">Late</div>
+                        </div>
+                        <div className="glass-light rounded-xl p-2 lg:p-3 text-center">
+                            <div className="text-lg lg:text-xl font-bold text-gray-400">4</div>
+                            <div className="text-xs text-gray-500">Holidays</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Results Card (Responsive)
+        const ResultsCard = ({ childName }) => {
+            const results = PARENT_DATA.recentResults[childName] || [];
+            
+            const getGradeColor = (grade) => {
+                if (grade.startsWith('A')) return 'text-emerald-400 bg-emerald-500/20';
+                if (grade.startsWith('B')) return 'text-yellow-400 bg-yellow-500/20';
+                return 'text-red-400 bg-red-500/20';
+            };
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">Recent Results</h3>
+                        <a href="#" className="text-pink-400 hover:text-pink-300 text-sm">View All</a>
+                    </div>
+                    
+                    <div className="space-y-2 lg:space-y-3">
+                        {results.slice(0, 4).map(result => (
+                            <div key={result.id} className="flex items-center gap-3 lg:gap-4 p-3 lg:p-4 glass-light rounded-xl">
+                                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center flex-shrink-0">
+                                    <i className="fas fa-file-alt text-white"></i>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-medium text-white truncate">{result.subject}</div>
+                                    <div className="text-xs lg:text-sm text-gray-400 truncate">{result.exam}</div>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                    <div className="text-lg lg:text-xl font-bold text-white font-mono">{result.score}/{result.total}</div>
+                                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold ${getGradeColor(result.grade)}`}>
+                                        {result.grade}
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+        
+        // Fee Summary Card (Responsive)
+        const FeeSummaryCard = ({ childName }) => {
+            const fees = PARENT_DATA.feeDetails[childName];
+            if (!fees) return null;
+            
+            const percentage = Math.round((fees.paid / fees.total) * 100);
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">Fee Status</h3>
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            fees.status === 'paid' ? 'bg-emerald-500/20 text-emerald-400' :
+                            fees.status === 'partial' ? 'bg-yellow-500/20 text-yellow-400' :
+                            'bg-red-500/20 text-red-400'
+                        }`}>
+                            {fees.status.charAt(0).toUpperCase() + fees.status.slice(1)}
+                        </span>
+                    </div>
+                    
+                    {/* Circular Progress */}
+                    <div className="flex justify-center mb-4 lg:mb-6">
+                        <div className="relative">
+                            <svg className="progress-ring w-28 h-28 lg:w-36 lg:h-36">
+                                <circle cx="50%" cy="50%" r="45%" fill="none" stroke="#2A2A4A" strokeWidth="8"></circle>
+                                <circle cx="50%" cy="50%" r="45%" fill="none" stroke="url(#feeGradient)" strokeWidth="8" 
+                                    strokeLinecap="round" strokeDasharray="283" strokeDashoffset={283 - (283 * percentage / 100)}></circle>
+                                <defs>
+                                    <linearGradient id="feeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stopColor="#EC4899"/>
+                                        <stop offset="100%" stopColor="#F97316"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-2xl lg:text-3xl font-bold text-white font-mono">{percentage}%</span>
+                                <span className="text-xs text-gray-400">Paid</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Amount Details */}
+                    <div className="space-y-2 lg:space-y-3">
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-400">Total Amount</span>
+                            <span className="text-white font-mono">₹{fees.total.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-400">Paid</span>
+                            <span className="text-emerald-400 font-mono">₹{fees.paid.toLocaleString()}</span>
+                        </div>
+                        {fees.pending > 0 && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-400">Pending</span>
+                                <span className="text-red-400 font-mono">₹{fees.pending.toLocaleString()}</span>
+                            </div>
+                        )}
+                    </div>
+                    
+                    {fees.pending > 0 && (
+                        <button className="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-orange-500 text-white font-medium hover:shadow-lg hover:shadow-pink-500/30 transition-all touch-target">
+                            <i className="fas fa-credit-card mr-2"></i> Pay ₹{fees.pending.toLocaleString()}
+                        </button>
+                    )}
+                    
+                    {fees.nextDue && (
+                        <div className="mt-4 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+                            <div className="flex items-center gap-2 text-yellow-400 text-sm">
+                                <i className="fas fa-clock"></i>
+                                <span>Next due: {fees.nextDue}</span>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+        
+        // Notification Card (Responsive)
+        const NotificationItem = ({ notification }) => {
+            const typeIcons = {
+                exam: 'fa-file-alt',
+                fee: 'fa-credit-card',
+                event: 'fa-calendar',
+                result: 'fa-chart-line'
+            };
+            
+            const typeColors = {
+                exam: 'bg-purple-500/20 text-purple-400',
+                fee: 'bg-yellow-500/20 text-yellow-400',
+                event: 'bg-cyan-500/20 text-cyan-400',
+                result: 'bg-emerald-500/20 text-emerald-400'
+            };
+            
+            return (
+                <div className={`flex items-start gap-3 lg:gap-4 p-3 lg:p-4 glass-light rounded-xl ${!notification.read ? 'border-l-4 border-pink-400' : ''}`}>
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${typeColors[notification.type]}`}>
+                        <i className={`fas ${typeIcons[notification.type]}`}></i>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="font-medium text-white text-sm lg:text-base">{notification.title}</div>
+                        <div className="text-xs lg:text-sm text-gray-400 mt-1 line-clamp-2">{notification.message}</div>
+                        <div className="text-xs text-gray-500 mt-2">{notification.time}</div>
+                    </div>
+                    {!notification.read && (
+                        <div className="w-2 h-2 rounded-full bg-pink-400 flex-shrink-0 mt-2"></div>
+                    )}
+                </div>
+            );
+        };
+        
+        // Today's Schedule (Responsive)
+        const TodaySchedule = ({ childName }) => {
+            const schedule = PARENT_DATA.todaySchedule[childName] || [];
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-bold text-white">Today's Classes</h3>
+                        <span className="text-sm text-gray-400">{schedule.length} classes</span>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        {schedule.map((item, idx) => (
+                            <div key={idx} className="flex items-center gap-3 p-3 glass-light rounded-xl">
+                                <div className="text-center min-w-[60px]">
+                                    <div className="text-sm font-medium text-pink-400">{item.time}</div>
+                                </div>
+                                <div className="flex-1">
+                                    <div className="font-medium text-white text-sm">{item.subject}</div>
+                                    <div className="text-xs text-gray-400">{item.teacher}</div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // MAIN DASHBOARD COMPONENT
+        // ============================================
+        const ParentDashboard = () => {
+            const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [selectedChild, setSelectedChild] = useState(PARENT_DATA.children[0]);
+            const [currentTime, setCurrentTime] = useState(new Date());
+            
+            useEffect(() => {
+                const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+            
+            const getGreeting = () => {
+                const hour = currentTime.getHours();
+                if (hour < 12) return 'Good Morning';
+                if (hour < 17) return 'Good Afternoon';
+                return 'Good Evening';
+            };
+            
+            return (
+                <div className="min-h-screen">
+                    <Sidebar 
+                        collapsed={sidebarCollapsed} 
+                        mobileOpen={mobileMenuOpen}
+                        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+                        onMobileClose={() => setMobileMenuOpen(false)}
+                    />
+                    
+                    <main className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
+                        <Navbar 
+                            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+                            onMobileMenuOpen={() => setMobileMenuOpen(true)}
+                        />
+                        
+                        <div className="p-4 lg:p-6">
+                            {/* Welcome Banner */}
+                            <div className="neu-card p-4 lg:p-8 mb-6 lg:mb-8 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-48 lg:w-64 h-48 lg:h-64 bg-gradient-to-br from-pink-500/20 to-orange-500/20 rounded-full blur-3xl"></div>
+                                
+                                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                                            <span className="px-3 py-1 rounded-full bg-pink-500/20 text-pink-400 text-xs font-medium">
+                                                <i className="fas fa-user-friends mr-1"></i> Parent
+                                            </span>
+                                            <span className="px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 text-xs font-medium">
+                                                {PARENT_DATA.children.length} Children
+                                            </span>
+                                        </div>
+                                        <h1 className="text-2xl lg:text-4xl font-bold text-white mb-2">
+                                            {getGreeting()}, <span className="gradient-text">{PARENT_DATA.profile.name.split(' ')[0]}</span>! 👋
+                                        </h1>
+                                        <p className="text-gray-400 text-sm lg:text-base">Track your children's academic progress and stay connected with school.</p>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-4">
+                                        <div className="text-right hidden sm:block">
+                                            <div className="text-2xl lg:text-3xl font-bold text-white font-mono">
+                                                {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                            </div>
+                                            <div className="text-xs lg:text-sm text-gray-400">
+                                                {currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                                            </div>
+                                        </div>
+                                        <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-pink-400 to-orange-500 flex items-center justify-center floating">
+                                            <i className="fas fa-user-friends text-xl lg:text-2xl text-white"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {/* Child Selector */}
+                            <div className="mb-6 lg:mb-8">
+                                <h2 className="text-lg lg:text-xl font-bold text-white mb-4">My Children</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+                                    {PARENT_DATA.children.map(child => (
+                                        <ChildCard
+                                            key={child.id}
+                                            child={child}
+                                            selected={selectedChild.id === child.id}
+                                            onClick={() => setSelectedChild(child)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                            
+                            {/* Selected Child Content */}
+                            <div className="mb-4 lg:mb-6">
+                                <h2 className="text-lg lg:text-xl font-bold text-white flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-pink-400"></span>
+                                    {selectedChild.name}'s Overview
+                                </h2>
+                            </div>
+                            
+                            {/* Main Content Grid */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
+                                {/* Attendance Calendar */}
+                                <div className="lg:col-span-2">
+                                    <AttendanceCalendar childName={selectedChild.name} />
+                                </div>
+                                
+                                {/* Fee Summary */}
+                                <div>
+                                    <FeeSummaryCard childName={selectedChild.name} />
+                                </div>
+                            </div>
+                            
+                            {/* Results & Schedule Row */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mb-6 lg:mb-8">
+                                <ResultsCard childName={selectedChild.name} />
+                                <TodaySchedule childName={selectedChild.name} />
+                            </div>
+                            
+                            {/* Notifications & Events */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                                {/* Notifications */}
+                                <div className="neu-card p-4 lg:p-6">
+                                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                                        <h3 className="text-lg lg:text-xl font-bold text-white">Notifications</h3>
+                                        <span className="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">
+                                            {PARENT_DATA.notifications.filter(n => !n.read).length} new
+                                        </span>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {PARENT_DATA.notifications.slice(0, 4).map(notification => (
+                                            <NotificationItem key={notification.id} notification={notification} />
+                                        ))}
+                                    </div>
+                                </div>
+                                
+                                {/* Upcoming Events */}
+                                <div className="neu-card p-4 lg:p-6">
+                                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                                        <h3 className="text-lg lg:text-xl font-bold text-white">Upcoming Events</h3>
+                                        <a href="#" className="text-pink-400 hover:text-pink-300 text-sm">View Calendar</a>
+                                    </div>
+                                    <div className="space-y-3 lg:space-y-4">
+                                        {PARENT_DATA.upcomingEvents.map(event => (
+                                            <div key={event.id} className={`glass-light rounded-xl p-4 border-l-4 border-${event.color}-400`}>
+                                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2">
+                                                    <div className="font-medium text-white">{event.title}</div>
+                                                    <span className={`px-2 py-0.5 rounded-full bg-${event.color}-500/20 text-${event.color}-400 text-xs self-start`}>
+                                                        {event.child}
+                                                    </span>
+                                                </div>
+                                                <div className="text-sm text-gray-400 flex flex-wrap items-center gap-3">
+                                                    <span><i className="fas fa-calendar mr-1"></i> {event.date}</span>
+                                                    <span><i className="fas fa-clock mr-1"></i> {event.time}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                    
+                    {/* Floating Action Button */}
+                    <button className="fixed bottom-4 lg:bottom-6 right-4 lg:right-6 w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-pink-500 to-orange-500 text-white shadow-lg glow-pink hover:scale-110 transition-transform flex items-center justify-center z-50 touch-target">
+                        <i className="fas fa-comment-dots text-lg lg:text-xl"></i>
+                    </button>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // RENDER
+        // ============================================
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ParentDashboard />);
+    </script>
+</body>
+</html>

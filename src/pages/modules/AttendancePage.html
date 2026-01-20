@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Attendance Management - EduNex</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { bg: '#0F0F1A', card: '#1A1A2E', border: '#2A2A4A', hover: '#252542' },
+                        electric: { blue: '#00D4FF', purple: '#A855F7', green: '#10B981', cyan: '#22D3EE' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0F0F1A; color: #ffffff; overflow-x: hidden; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Poppins', sans-serif; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F0F1A; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #00D4FF, #A855F7); border-radius: 10px; }
+        
+        /* Glass & Neumorphism */
+        .glass { background: rgba(26, 26, 46, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-light { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .neu-card { background: linear-gradient(145deg, #1e1e32, #161628); box-shadow: 8px 8px 24px #0a0a12, -8px -8px 24px #242440; border-radius: 20px; }
+        
+        /* Glows */
+        .glow-cyan { box-shadow: 0 0 30px rgba(0, 212, 255, 0.3); }
+        .glow-green { box-shadow: 0 0 30px rgba(16, 185, 129, 0.3); }
+        .gradient-text { background: linear-gradient(135deg, #00D4FF, #A855F7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Responsive Sidebar */
+        .sidebar {
+            width: 280px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .sidebar.collapsed { width: 80px; }
+        .sidebar.collapsed .nav-text, .sidebar.collapsed .logo-text, .sidebar.collapsed .user-info { display: none; }
+        .sidebar.collapsed .nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+        
+        @media (max-width: 1023px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                width: 280px;
+                z-index: 100;
+            }
+            .sidebar.mobile-open { left: 0; }
+            .mobile-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 99;
+            }
+            .mobile-overlay.active { display: block; }
+        }
+        
+        .nav-item { position: relative; transition: all 0.3s ease; }
+        .nav-item::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 0; background: linear-gradient(180deg, #00D4FF, #A855F7); border-radius: 0 4px 4px 0; transition: height 0.3s ease; }
+        .nav-item:hover::before, .nav-item.active::before { height: 70%; }
+        .nav-item.active { background: linear-gradient(90deg, rgba(0, 212, 255, 0.1), transparent); }
+        
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+        }
+        .main-content.expanded { margin-left: 80px; }
+        
+        @media (max-width: 1023px) {
+            .main-content { margin-left: 0 !important; }
+        }
+        
+        /* Calendar Styles */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .calendar-day:hover {
+            background: rgba(0, 212, 255, 0.1);
+            transform: scale(1.05);
+        }
+        
+        .calendar-day.today {
+            border: 2px solid #00D4FF;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .calendar-day.selected {
+            background: linear-gradient(135deg, #00D4FF, #A855F7);
+        }
+        
+        .calendar-day .attendance-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 4px;
+        }
+        
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #2A2A4A;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-switch.present {
+            background: linear-gradient(135deg, #10B981, #059669);
+        }
+        
+        .toggle-switch.absent {
+            background: linear-gradient(135deg, #EF4444, #DC2626);
+        }
+        
+        .toggle-switch.late {
+            background: linear-gradient(135deg, #F59E0B, #D97706);
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .toggle-switch.present::after,
+        .toggle-switch.late::after {
+            left: calc(100% - 23px);
+        }
+        
+        /* Student Row */
+        .student-row {
+            transition: all 0.3s ease;
+        }
+        
+        .student-row:hover {
+            background: rgba(0, 212, 255, 0.05);
+        }
+        
+        .student-row.marked-present {
+            border-left: 4px solid #10B981;
+        }
+        
+        .student-row.marked-absent {
+            border-left: 4px solid #EF4444;
+        }
+        
+        .student-row.marked-late {
+            border-left: 4px solid #F59E0B;
+        }
+        
+        /* Status Pills */
+        .status-present { background: rgba(16, 185, 129, 0.2); color: #10B981; }
+        .status-absent { background: rgba(239, 68, 68, 0.2); color: #EF4444; }
+        .status-late { background: rgba(245, 158, 11, 0.2); color: #F59E0B; }
+        .status-holiday { background: rgba(107, 114, 128, 0.2); color: #9CA3AF; }
+        
+        /* Tab Buttons */
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(168, 85, 247, 0.2));
+            color: #00D4FF;
+            border-color: #00D4FF;
+        }
+        
+        /* Chart Bars */
+        .attendance-bar {
+            transition: height 0.5s ease, background 0.3s ease;
+        }
+        
+        .attendance-bar:hover {
+            filter: brightness(1.2);
+        }
+        
+        /* Animations */
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .floating { animation: float 4s ease-in-out infinite; }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up { animation: slideUp 0.3s ease-out forwards; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulse { animation: pulse 2s ease-in-out infinite; }
+        
+        /* Bulk Action Bar */
+        .bulk-action-bar {
+            transition: all 0.3s ease;
+            transform: translateY(100%);
+        }
+        
+        .bulk-action-bar.active {
+            transform: translateY(0);
+        }
+        
+        /* Touch Friendly */
+        @media (max-width: 768px) {
+            .touch-target { min-height: 44px; min-width: 44px; }
+            .mobile-stack { flex-direction: column !important; }
+            .mobile-full { width: 100% !important; }
+            .mobile-text-sm { font-size: 0.875rem !important; }
+            .mobile-p-4 { padding: 1rem !important; }
+            .mobile-hidden { display: none !important; }
+            
+            .calendar-grid { gap: 2px; }
+            .calendar-day { border-radius: 8px; font-size: 0.75rem; }
+        }
+        
+        /* Progress Ring */
+        .progress-ring { transform: rotate(-90deg); }
+        .progress-ring circle { transition: stroke-dashoffset 1s ease-out; }
+    </style>
+    
+    <!-- React 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-dark-bg text-white min-h-screen">
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useMemo } = React;
+        
+        // ============================================
+        // MOCK DATA
+        // ============================================
+        const CLASSES = [
+            { id: 1, name: 'Class 12-A', students: 45, teacher: 'Prof. David Williams' },
+            { id: 2, name: 'Class 12-B', students: 42, teacher: 'Ms. Emily Davis' },
+            { id: 3, name: 'Class 11-A', students: 48, teacher: 'Ms. Sarah Johnson' },
+            { id: 4, name: 'Class 11-B', students: 44, teacher: 'Mr. Robert Taylor' },
+            { id: 5, name: 'Class 10-A', students: 50, teacher: 'Mr. James Brown' },
+            { id: 6, name: 'Class 10-B', students: 46, teacher: 'Ms. Rose' }
+        ];
+        
+        const STUDENTS = [
+            { id: 1, name: 'Ananya Singh', rollNo: 'STU001', gender: 'female', class: '12-A' },
+            { id: 2, name: 'Vikram Kumar', rollNo: 'STU002', gender: 'male', class: '12-A' },
+            { id: 3, name: 'Priya Mehta', rollNo: 'STU003', gender: 'female', class: '12-A' },
+            { id: 4, name: 'Rahul Sharma', rollNo: 'STU004', gender: 'male', class: '12-A' },
+            { id: 5, name: 'Sneha Patel', rollNo: 'STU005', gender: 'female', class: '12-A' },
+            { id: 6, name: 'Arjun Reddy', rollNo: 'STU006', gender: 'male', class: '12-A' },
+            { id: 7, name: 'Kavya Nair', rollNo: 'STU007', gender: 'female', class: '12-A' },
+            { id: 8, name: 'Rohan Verma', rollNo: 'STU008', gender: 'male', class: '12-A' },
+            { id: 9, name: 'Ishita Gupta', rollNo: 'STU009', gender: 'female', class: '12-A' },
+            { id: 10, name: 'Aditya Shah', rollNo: 'STU010', gender: 'male', class: '12-A' }
+        ];
+        
+        const MONTHLY_ATTENDANCE = {
+            '2024-12': [
+                { date: 1, day: 'Sun', status: 'holiday' },
+                { date: 2, day: 'Mon', status: 'present', rate: 95 },
+                { date: 3, day: 'Tue', status: 'present', rate: 94 },
+                { date: 4, day: 'Wed', status: 'present', rate: 92 },
+                { date: 5, day: 'Thu', status: 'present', rate: 96 },
+                { date: 6, day: 'Fri', status: 'present', rate: 93 },
+                { date: 7, day: 'Sat', status: 'holiday' },
+                { date: 8, day: 'Sun', status: 'holiday' },
+                { date: 9, day: 'Mon', status: 'present', rate: 91 },
+                { date: 10, day: 'Tue', status: 'present', rate: 94 },
+                { date: 11, day: 'Wed', status: 'present', rate: 95 },
+                { date: 12, day: 'Thu', status: 'present', rate: 97 },
+                { date: 13, day: 'Fri', status: 'present', rate: 92 },
+                { date: 14, day: 'Sat', status: 'holiday' },
+                { date: 15, day: 'Sun', status: 'holiday' },
+                { date: 16, day: 'Mon', status: 'present', rate: 94 },
+                { date: 17, day: 'Tue', status: 'present', rate: 96 },
+                { date: 18, day: 'Wed', status: 'today', rate: null }
+            ]
+        };
+        
+        const WEEKLY_STATS = [
+            { day: 'Mon', present: 2280, absent: 170, late: 50 },
+            { day: 'Tue', present: 2350, absent: 100, late: 30 },
+            { day: 'Wed', present: 2200, absent: 250, late: 80 },
+            { day: 'Thu', present: 2380, absent: 70, late: 20 },
+            { day: 'Fri', present: 2400, absent: 50, late: 25 }
+        ];
+        
+        const ATTENDANCE_STATS = {
+            totalStudents: 2450,
+            presentToday: 2312,
+            absentToday: 98,
+            lateToday: 40,
+            overallRate: 94.2,
+            weeklyAvg: 93.8,
+            monthlyAvg: 92.5
+        };
+        
+        // ============================================
+        // COMPONENTS
+        // ============================================
+        
+        // Sidebar Component
+        const Sidebar = ({ collapsed, mobileOpen, onToggle, onMobileClose }) => {
+            const menuItems = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'fa-th-large', href: '../../index.html' },
+                { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check', active: true },
+                { id: 'students', label: 'Students', icon: 'fa-user-graduate' },
+                { id: 'teachers', label: 'Teachers', icon: 'fa-chalkboard-teacher' },
+                { id: 'exams', label: 'Exams & Results', icon: 'fa-file-alt' },
+                { id: 'fees', label: 'Fee Management', icon: 'fa-money-bill-wave' },
+                { id: 'timetable', label: 'Timetable', icon: 'fa-calendar-alt' },
+                { id: 'reports', label: 'Reports', icon: 'fa-chart-bar' },
+                { id: 'settings', label: 'Settings', icon: 'fa-cog' }
+            ];
+            
+            return (
+                <>
+                    <div className={`mobile-overlay ${mobileOpen ? 'active' : ''}`} onClick={onMobileClose}></div>
+                    
+                    <aside className={`sidebar fixed left-0 top-0 h-screen glass z-50 flex flex-col ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+                        <div className="p-4 lg:p-6 border-b border-white/10">
+                            <a href="../../index.html" className="flex items-center gap-3">
+                                <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center glow-cyan flex-shrink-0">
+                                    <i className="fas fa-graduation-cap text-lg lg:text-xl text-white"></i>
+                                </div>
+                                <span className="logo-text text-xl lg:text-2xl font-bold gradient-text">EduNex</span>
+                            </a>
+                        </div>
+                        
+                        <nav className="flex-1 py-4 lg:py-6 overflow-y-auto">
+                            {menuItems.map((item) => (
+                                <a
+                                    key={item.id}
+                                    href={item.href || '#'}
+                                    className={`nav-item flex items-center gap-4 px-4 lg:px-6 py-3 touch-target ${item.active ? 'active text-white' : 'text-gray-400 hover:text-white'}`}
+                                    onClick={onMobileClose}
+                                >
+                                    <i className={`fas ${item.icon} w-5 text-center ${item.active ? 'text-cyan-400' : ''}`}></i>
+                                    <span className="nav-text">{item.label}</span>
+                                </a>
+                            ))}
+                        </nav>
+                        
+                        <div className="p-4 border-t border-white/10">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+                                    <i className="fas fa-user-shield text-white"></i>
+                                </div>
+                                <div className="user-info flex-1 min-w-0">
+                                    <div className="font-medium text-white truncate">Sarah Admin</div>
+                                    <div className="text-xs text-gray-500">Administrator</div>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+                </>
+            );
+        };
+        
+        // Navbar Component
+        const Navbar = ({ onToggleSidebar, onMobileMenuOpen, selectedClass, onClassChange }) => {
+            return (
+                <nav className="sticky top-0 z-40 glass px-4 lg:px-6 py-3 lg:py-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 lg:gap-4">
+                            <button onClick={onMobileMenuOpen} className="lg:hidden p-2 rounded-xl hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-bars text-gray-400 text-lg"></i>
+                            </button>
+                            <button onClick={onToggleSidebar} className="hidden lg:block p-2 rounded-xl hover:bg-white/10 transition-colors">
+                                <i className="fas fa-bars text-gray-400"></i>
+                            </button>
+                            <div className="hidden sm:flex items-center gap-2 text-sm">
+                                <a href="../../index.html" className="text-gray-500 hover:text-gray-400">Dashboard</a>
+                                <i className="fas fa-chevron-right text-gray-600 text-xs"></i>
+                                <span className="text-cyan-400">Attendance</span>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 lg:gap-3">
+                            {/* Class Selector */}
+                            <select 
+                                value={selectedClass}
+                                onChange={(e) => onClassChange(e.target.value)}
+                                className="px-3 lg:px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400 touch-target"
+                            >
+                                <option value="all">All Classes</option>
+                                {CLASSES.map(cls => (
+                                    <option key={cls.id} value={cls.name}>{cls.name}</option>
+                                ))}
+                            </select>
+                            
+                            {/* Date Picker */}
+                            <input 
+                                type="date" 
+                                defaultValue={new Date().toISOString().split('T')[0]}
+                                className="hidden sm:block px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400"
+                            />
+                            
+                            <button className="p-2 lg:p-3 rounded-xl hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-bell text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+        
+        // KPI Card
+        const KPICard = ({ title, value, icon, color, change, subtitle }) => {
+            const colorClasses = {
+                cyan: { bg: 'from-cyan-500 to-cyan-600', text: 'text-cyan-400' },
+                emerald: { bg: 'from-emerald-500 to-emerald-600', text: 'text-emerald-400' },
+                red: { bg: 'from-red-500 to-red-600', text: 'text-red-400' },
+                amber: { bg: 'from-amber-500 to-amber-600', text: 'text-amber-400' },
+                purple: { bg: 'from-purple-500 to-purple-600', text: 'text-purple-400' }
+            };
+            const c = colorClasses[color] || colorClasses.cyan;
+            
+            return (
+                <div className="neu-card p-4 lg:p-5">
+                    <div className="flex items-start justify-between mb-3">
+                        <div className={`w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br ${c.bg} flex items-center justify-center`}>
+                            <i className={`fas ${icon} text-lg lg:text-xl text-white`}></i>
+                        </div>
+                        {change !== undefined && (
+                            <span className={`text-xs ${change >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                <i className={`fas fa-arrow-${change >= 0 ? 'up' : 'down'} mr-1`}></i>
+                                {Math.abs(change)}%
+                            </span>
+                        )}
+                    </div>
+                    <div className="text-2xl lg:text-3xl font-bold text-white mb-1 font-mono">{value}</div>
+                    <div className="text-gray-400 text-sm">{title}</div>
+                    {subtitle && <div className="text-xs text-gray-500 mt-1">{subtitle}</div>}
+                </div>
+            );
+        };
+        
+        // Calendar Component
+        const AttendanceCalendar = ({ selectedDate, onDateSelect }) => {
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const monthData = MONTHLY_ATTENDANCE['2024-12'];
+            const today = new Date().getDate();
+            
+            const getStatusColor = (status, rate) => {
+                if (status === 'holiday') return 'bg-gray-700 text-gray-400';
+                if (status === 'today') return '';
+                if (rate >= 95) return 'bg-emerald-500/20';
+                if (rate >= 90) return 'bg-yellow-500/20';
+                return 'bg-red-500/20';
+            };
+            
+            const getDotColor = (status, rate) => {
+                if (status === 'holiday') return 'bg-gray-500';
+                if (rate >= 95) return 'bg-emerald-400';
+                if (rate >= 90) return 'bg-yellow-400';
+                return 'bg-red-400';
+            };
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">December 2024</h3>
+                        <div className="flex items-center gap-2">
+                            <button className="p-2 rounded-lg hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-chevron-left text-gray-400"></i>
+                            </button>
+                            <button className="p-2 rounded-lg hover:bg-white/10 transition-colors touch-target">
+                                <i className="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {/* Day Headers */}
+                    <div className="calendar-grid mb-2">
+                        {days.map(day => (
+                            <div key={day} className="text-center text-xs text-gray-500 py-2">{day}</div>
+                        ))}
+                    </div>
+                    
+                    {/* Calendar Days */}
+                    <div className="calendar-grid">
+                        {monthData.map((day, idx) => (
+                            <div 
+                                key={idx}
+                                onClick={() => day.status !== 'holiday' && onDateSelect(day.date)}
+                                className={`calendar-day p-1 lg:p-2 ${getStatusColor(day.status, day.rate)} ${day.status === 'today' ? 'today' : ''} ${selectedDate === day.date ? 'selected' : ''}`}
+                            >
+                                <span className="text-sm lg:text-base font-medium">{day.date}</span>
+                                {day.rate && (
+                                    <span className="text-[10px] lg:text-xs text-gray-400">{day.rate}%</span>
+                                )}
+                                {day.status !== 'holiday' && day.status !== 'today' && (
+                                    <div className={`attendance-dot ${getDotColor(day.status, day.rate)}`}></div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    
+                    {/* Legend */}
+                    <div className="flex flex-wrap items-center justify-center gap-4 mt-4 pt-4 border-t border-white/10">
+                        <div className="flex items-center gap-2 text-xs">
+                            <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+                            <span className="text-gray-400">≥95%</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                            <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                            <span className="text-gray-400">90-94%</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                            <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                            <span className="text-gray-400">&lt;90%</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                            <div className="w-3 h-3 rounded-full bg-gray-500"></div>
+                            <span className="text-gray-400">Holiday</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Weekly Chart Component
+        const WeeklyChart = () => {
+            const maxValue = Math.max(...WEEKLY_STATS.map(d => d.present + d.absent + d.late));
+            
+            return (
+                <div className="neu-card p-4 lg:p-6">
+                    <div className="flex items-center justify-between mb-4 lg:mb-6">
+                        <h3 className="text-lg lg:text-xl font-bold text-white">Weekly Overview</h3>
+                        <div className="flex items-center gap-3 text-xs">
+                            <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-sm bg-emerald-500"></div> Present</span>
+                            <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-sm bg-red-500"></div> Absent</span>
+                            <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-sm bg-amber-500"></div> Late</span>
+                        </div>
+                    </div>
+                    
+                    <div className="h-48 lg:h-64 flex items-end gap-2 lg:gap-4">
+                        {WEEKLY_STATS.map((day, idx) => {
+                            const total = day.present + day.absent + day.late;
+                            const presentHeight = (day.present / maxValue) * 100;
+                            const absentHeight = (day.absent / maxValue) * 100;
+                            const lateHeight = (day.late / maxValue) * 100;
+                            
+                            return (
+                                <div key={idx} className="flex-1 flex flex-col items-center gap-2">
+                                    <div className="w-full flex flex-col gap-0.5" style={{ height: '180px' }}>
+                                        <div 
+                                            className="w-full bg-amber-500 rounded-t-md attendance-bar"
+                                            style={{ height: `${lateHeight}%` }}
+                                        ></div>
+                                        <div 
+                                            className="w-full bg-red-500 attendance-bar"
+                                            style={{ height: `${absentHeight}%` }}
+                                        ></div>
+                                        <div 
+                                            className="w-full bg-emerald-500 rounded-b-md attendance-bar"
+                                            style={{ height: `${presentHeight}%` }}
+                                        ></div>
+                                    </div>
+                                    <span className="text-xs text-gray-400">{day.day}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+        
+        // Attendance Toggle Component
+        const AttendanceToggle = ({ status, onChange }) => {
+            const cycle = () => {
+                const states = ['present', 'absent', 'late'];
+                const currentIdx = states.indexOf(status);
+                const nextIdx = (currentIdx + 1) % states.length;
+                onChange(states[nextIdx]);
+            };
+            
+            return (
+                <div 
+                    className={`toggle-switch ${status}`}
+                    onClick={cycle}
+                    title={`Click to change (Current: ${status})`}
+                ></div>
+            );
+        };
+        
+        // Student Row Component
+        const StudentRow = ({ student, attendance, onAttendanceChange, selected, onSelect }) => {
+            return (
+                <div className={`student-row flex items-center gap-3 lg:gap-4 p-3 lg:p-4 glass-light rounded-xl marked-${attendance}`}>
+                    <input 
+                        type="checkbox"
+                        checked={selected}
+                        onChange={(e) => onSelect(student.id, e.target.checked)}
+                        className="w-4 h-4 lg:w-5 lg:h-5 rounded border-gray-600 text-cyan-500 focus:ring-cyan-500 bg-dark-card"
+                    />
+                    
+                    <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                        {student.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                        <div className="font-medium text-white truncate">{student.name}</div>
+                        <div className="text-xs text-gray-400">Roll No: {student.rollNo}</div>
+                    </div>
+                    
+                    <div className="hidden sm:flex items-center gap-2">
+                        <button 
+                            onClick={() => onAttendanceChange(student.id, 'present')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all touch-target ${
+                                attendance === 'present' 
+                                    ? 'bg-emerald-500 text-white' 
+                                    : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
+                            }`}
+                        >
+                            Present
+                        </button>
+                        <button 
+                            onClick={() => onAttendanceChange(student.id, 'absent')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all touch-target ${
+                                attendance === 'absent' 
+                                    ? 'bg-red-500 text-white' 
+                                    : 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                            }`}
+                        >
+                            Absent
+                        </button>
+                        <button 
+                            onClick={() => onAttendanceChange(student.id, 'late')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all touch-target ${
+                                attendance === 'late' 
+                                    ? 'bg-amber-500 text-white' 
+                                    : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
+                            }`}
+                        >
+                            Late
+                        </button>
+                    </div>
+                    
+                    {/* Mobile Toggle */}
+                    <div className="sm:hidden">
+                        <AttendanceToggle 
+                            status={attendance} 
+                            onChange={(status) => onAttendanceChange(student.id, status)} 
+                        />
+                    </div>
+                </div>
+            );
+        };
+        
+        // Bulk Action Bar
+        const BulkActionBar = ({ selectedCount, onMarkAll, onClear }) => {
+            return (
+                <div className={`bulk-action-bar fixed bottom-0 left-0 right-0 lg:left-[280px] glass p-4 flex items-center justify-between z-40 ${selectedCount > 0 ? 'active' : ''}`}>
+                    <span className="text-white font-medium">
+                        <i className="fas fa-check-circle text-cyan-400 mr-2"></i>
+                        {selectedCount} students selected
+                    </span>
+                    <div className="flex items-center gap-2">
+                        <button 
+                            onClick={() => onMarkAll('present')}
+                            className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-colors text-sm font-medium touch-target"
+                        >
+                            <i className="fas fa-check mr-1"></i> Mark Present
+                        </button>
+                        <button 
+                            onClick={() => onMarkAll('absent')}
+                            className="px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors text-sm font-medium touch-target"
+                        >
+                            <i className="fas fa-times mr-1"></i> Mark Absent
+                        </button>
+                        <button 
+                            onClick={onClear}
+                            className="px-4 py-2 rounded-xl bg-white/10 text-gray-400 hover:bg-white/20 transition-colors text-sm font-medium touch-target"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+        
+        // Circular Progress
+        const CircularProgress = ({ value, label, color }) => {
+            const circumference = 2 * Math.PI * 45;
+            const offset = circumference - (value / 100) * circumference;
+            
+            const colorMap = {
+                cyan: '#00D4FF',
+                emerald: '#10B981',
+                purple: '#A855F7'
+            };
+            
+            return (
+                <div className="flex flex-col items-center">
+                    <div className="relative">
+                        <svg className="progress-ring w-24 h-24 lg:w-28 lg:h-28">
+                            <circle cx="50%" cy="50%" r="45%" fill="none" stroke="#2A2A4A" strokeWidth="6"></circle>
+                            <circle 
+                                cx="50%" cy="50%" r="45%" fill="none" 
+                                stroke={colorMap[color]} 
+                                strokeWidth="6"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={offset}
+                            ></circle>
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-xl lg:text-2xl font-bold text-white font-mono">{value}%</span>
+                        </div>
+                    </div>
+                    <span className="text-xs text-gray-400 mt-2">{label}</span>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // MAIN COMPONENT
+        // ============================================
+        const AttendancePage = () => {
+            const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [selectedClass, setSelectedClass] = useState('Class 12-A');
+            const [selectedDate, setSelectedDate] = useState(18);
+            const [activeTab, setActiveTab] = useState('mark');
+            const [selectedStudents, setSelectedStudents] = useState([]);
+            const [attendance, setAttendance] = useState({});
+            
+            // Initialize attendance state
+            useEffect(() => {
+                const initial = {};
+                STUDENTS.forEach(s => {
+                    initial[s.id] = 'present';
+                });
+                setAttendance(initial);
+            }, []);
+            
+            const handleAttendanceChange = (studentId, status) => {
+                setAttendance(prev => ({ ...prev, [studentId]: status }));
+            };
+            
+            const handleSelectStudent = (studentId, isSelected) => {
+                if (isSelected) {
+                    setSelectedStudents(prev => [...prev, studentId]);
+                } else {
+                    setSelectedStudents(prev => prev.filter(id => id !== studentId));
+                }
+            };
+            
+            const handleSelectAll = (isSelected) => {
+                if (isSelected) {
+                    setSelectedStudents(STUDENTS.map(s => s.id));
+                } else {
+                    setSelectedStudents([]);
+                }
+            };
+            
+            const handleBulkMark = (status) => {
+                const updated = { ...attendance };
+                selectedStudents.forEach(id => {
+                    updated[id] = status;
+                });
+                setAttendance(updated);
+                setSelectedStudents([]);
+            };
+            
+            const stats = ATTENDANCE_STATS;
+            
+            return (
+                <div className="min-h-screen">
+                    <Sidebar 
+                        collapsed={sidebarCollapsed} 
+                        mobileOpen={mobileMenuOpen}
+                        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+                        onMobileClose={() => setMobileMenuOpen(false)}
+                    />
+                    
+                    <main className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
+                        <Navbar 
+                            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+                            onMobileMenuOpen={() => setMobileMenuOpen(true)}
+                            selectedClass={selectedClass}
+                            onClassChange={setSelectedClass}
+                        />
+                        
+                        <div className="p-4 lg:p-6 pb-24">
+                            {/* Page Header */}
+                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 lg:mb-8">
+                                <div>
+                                    <h1 className="text-2xl lg:text-3xl font-bold text-white mb-2">
+                                        <span className="gradient-text">Attendance</span> Management
+                                    </h1>
+                                    <p className="text-gray-400 text-sm lg:text-base">Mark and track student attendance efficiently</p>
+                                </div>
+                                
+                                <div className="flex items-center gap-2 lg:gap-3">
+                                    <button className="px-4 py-2 rounded-xl bg-white/10 text-gray-300 hover:bg-white/20 transition-colors text-sm font-medium touch-target">
+                                        <i className="fas fa-download mr-2"></i> Export
+                                    </button>
+                                    <button className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-medium hover:shadow-lg hover:shadow-cyan-500/30 transition-all text-sm touch-target">
+                                        <i className="fas fa-save mr-2"></i> Save All
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            {/* KPI Cards */}
+                            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4 mb-6 lg:mb-8">
+                                <KPICard title="Total Students" value={stats.totalStudents.toLocaleString()} icon="fa-users" color="cyan" />
+                                <KPICard title="Present Today" value={stats.presentToday.toLocaleString()} icon="fa-user-check" color="emerald" change={2.3} />
+                                <KPICard title="Absent Today" value={stats.absentToday} icon="fa-user-times" color="red" />
+                                <KPICard title="Late Today" value={stats.lateToday} icon="fa-clock" color="amber" />
+                                <KPICard title="Overall Rate" value={`${stats.overallRate}%`} icon="fa-chart-line" color="purple" />
+                            </div>
+                            
+                            {/* Tab Navigation */}
+                            <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+                                <button 
+                                    onClick={() => setActiveTab('mark')}
+                                    className={`tab-btn px-4 lg:px-6 py-2 lg:py-3 rounded-xl border border-white/10 text-sm font-medium whitespace-nowrap touch-target ${activeTab === 'mark' ? 'active' : 'text-gray-400 hover:text-white'}`}
+                                >
+                                    <i className="fas fa-edit mr-2"></i> Mark Attendance
+                                </button>
+                                <button 
+                                    onClick={() => setActiveTab('view')}
+                                    className={`tab-btn px-4 lg:px-6 py-2 lg:py-3 rounded-xl border border-white/10 text-sm font-medium whitespace-nowrap touch-target ${activeTab === 'view' ? 'active' : 'text-gray-400 hover:text-white'}`}
+                                >
+                                    <i className="fas fa-calendar-alt mr-2"></i> View Calendar
+                                </button>
+                                <button 
+                                    onClick={() => setActiveTab('reports')}
+                                    className={`tab-btn px-4 lg:px-6 py-2 lg:py-3 rounded-xl border border-white/10 text-sm font-medium whitespace-nowrap touch-target ${activeTab === 'reports' ? 'active' : 'text-gray-400 hover:text-white'}`}
+                                >
+                                    <i className="fas fa-chart-bar mr-2"></i> Reports
+                                </button>
+                            </div>
+                            
+                            {/* Main Content Based on Tab */}
+                            {activeTab === 'mark' && (
+                                <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 lg:gap-6">
+                                    {/* Student List */}
+                                    <div className="xl:col-span-2 neu-card p-4 lg:p-6">
+                                        <div className="flex items-center justify-between mb-4 lg:mb-6">
+                                            <div className="flex items-center gap-3">
+                                                <h3 className="text-lg lg:text-xl font-bold text-white">{selectedClass}</h3>
+                                                <span className="text-xs text-gray-400">{STUDENTS.length} students</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
+                                                    <input 
+                                                        type="checkbox"
+                                                        checked={selectedStudents.length === STUDENTS.length}
+                                                        onChange={(e) => handleSelectAll(e.target.checked)}
+                                                        className="w-4 h-4 rounded border-gray-600 text-cyan-500 focus:ring-cyan-500 bg-dark-card"
+                                                    />
+                                                    Select All
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Search */}
+                                        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 mb-4">
+                                            <i className="fas fa-search text-gray-400"></i>
+                                            <input 
+                                                type="text" 
+                                                placeholder="Search students..." 
+                                                className="bg-transparent border-none outline-none text-white text-sm flex-1"
+                                            />
+                                        </div>
+                                        
+                                        {/* Student List */}
+                                        <div className="space-y-2 lg:space-y-3 max-h-[500px] overflow-y-auto">
+                                            {STUDENTS.map(student => (
+                                                <StudentRow 
+                                                    key={student.id}
+                                                    student={student}
+                                                    attendance={attendance[student.id] || 'present'}
+                                                    onAttendanceChange={handleAttendanceChange}
+                                                    selected={selectedStudents.includes(student.id)}
+                                                    onSelect={handleSelectStudent}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Summary Panel */}
+                                    <div className="space-y-4 lg:space-y-6">
+                                        {/* Today's Summary */}
+                                        <div className="neu-card p-4 lg:p-6">
+                                            <h3 className="text-lg font-bold text-white mb-4">Today's Summary</h3>
+                                            
+                                            <div className="flex justify-around mb-6">
+                                                <CircularProgress value={94} label="Present" color="emerald" />
+                                                <CircularProgress value={4} label="Absent" color="cyan" />
+                                            </div>
+                                            
+                                            <div className="space-y-3">
+                                                <div className="flex items-center justify-between p-3 glass-light rounded-xl">
+                                                    <span className="text-gray-400 text-sm">Present</span>
+                                                    <span className="text-emerald-400 font-bold font-mono">
+                                                        {Object.values(attendance).filter(a => a === 'present').length}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center justify-between p-3 glass-light rounded-xl">
+                                                    <span className="text-gray-400 text-sm">Absent</span>
+                                                    <span className="text-red-400 font-bold font-mono">
+                                                        {Object.values(attendance).filter(a => a === 'absent').length}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center justify-between p-3 glass-light rounded-xl">
+                                                    <span className="text-gray-400 text-sm">Late</span>
+                                                    <span className="text-amber-400 font-bold font-mono">
+                                                        {Object.values(attendance).filter(a => a === 'late').length}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Quick Stats */}
+                                        <div className="neu-card p-4 lg:p-6">
+                                            <h3 className="text-lg font-bold text-white mb-4">Quick Stats</h3>
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <div className="flex items-center justify-between text-sm mb-2">
+                                                        <span className="text-gray-400">Weekly Average</span>
+                                                        <span className="text-cyan-400 font-mono">{stats.weeklyAvg}%</span>
+                                                    </div>
+                                                    <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                                        <div className="h-full bg-gradient-to-r from-cyan-400 to-cyan-500 rounded-full" style={{ width: `${stats.weeklyAvg}%` }}></div>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <div className="flex items-center justify-between text-sm mb-2">
+                                                        <span className="text-gray-400">Monthly Average</span>
+                                                        <span className="text-purple-400 font-mono">{stats.monthlyAvg}%</span>
+                                                    </div>
+                                                    <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                                        <div className="h-full bg-gradient-to-r from-purple-400 to-purple-500 rounded-full" style={{ width: `${stats.monthlyAvg}%` }}></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {activeTab === 'view' && (
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+                                    <AttendanceCalendar selectedDate={selectedDate} onDateSelect={setSelectedDate} />
+                                    <WeeklyChart />
+                                </div>
+                            )}
+                            
+                            {activeTab === 'reports' && (
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+                                    <div className="lg:col-span-2">
+                                        <WeeklyChart />
+                                    </div>
+                                    <div className="neu-card p-4 lg:p-6">
+                                        <h3 className="text-lg font-bold text-white mb-4">Generate Report</h3>
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="block text-sm text-gray-400 mb-2">Report Type</label>
+                                                <select className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-cyan-400">
+                                                    <option>Daily Report</option>
+                                                    <option>Weekly Report</option>
+                                                    <option>Monthly Report</option>
+                                                    <option>Custom Range</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm text-gray-400 mb-2">Class</label>
+                                                <select className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-cyan-400">
+                                                    <option>All Classes</option>
+                                                    {CLASSES.map(cls => (
+                                                        <option key={cls.id}>{cls.name}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm text-gray-400 mb-2">Format</label>
+                                                <select className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-cyan-400">
+                                                    <option>PDF</option>
+                                                    <option>Excel</option>
+                                                    <option>CSV</option>
+                                                </select>
+                                            </div>
+                                            <button className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-medium hover:shadow-lg hover:shadow-cyan-500/30 transition-all touch-target">
+                                                <i className="fas fa-download mr-2"></i> Generate Report
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        
+                        {/* Bulk Action Bar */}
+                        <BulkActionBar 
+                            selectedCount={selectedStudents.length}
+                            onMarkAll={handleBulkMark}
+                            onClear={() => setSelectedStudents([])}
+                        />
+                    </main>
+                    
+                    {/* Floating Action Button */}
+                    <button className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg glow-cyan hover:scale-110 transition-transform flex items-center justify-center z-30 touch-target">
+                        <i className="fas fa-qrcode text-lg lg:text-xl"></i>
+                    </button>
+                </div>
+            );
+        };
+        
+        // ============================================
+        // RENDER
+        // ============================================
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<AttendancePage />);
+    </script>
+</body>
+</html>
